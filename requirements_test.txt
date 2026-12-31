@@ -1,3 +1,6 @@
 pytest
 pytest-asyncio
 pytest-homeassistant-custom-component
+# 10.0 dropped habluetooth.util.recover_adapter, which pytest-homeassistant-custom-component 0.13.375 still patches.
+# Only on 3.14: on 3.13 the limit sends pip back to very old releases.
+habluetooth<10; python_version >= "3.14"
