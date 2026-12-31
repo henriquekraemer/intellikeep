@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- On iPhone and iPad, tapping the due date in the task form opens the date picker (nothing happened before), and the time field has the same size as the other fields, with its clear button inside it ([#45](https://github.com/henriquekraemer/intellikeep/issues/45)).
+- "No due date" lines up with the other fields in the task form instead of making its field taller.
+
 ## [2.1.1] - 2026-11-10
 
 ### Changed

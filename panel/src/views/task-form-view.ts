@@ -3,7 +3,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { HomeAssistant, OpenTaskRequest, Task, TaskFrequency, TaskPriority, WEEKDAYS, Weekday } from "../types";
 import { createTask, updateTask, completeTask, reopenTask, deleteTask, addTaskNote, deleteTaskNote } from "../api";
 import { t } from "../translations";
-import { errorText, formatDate, formatDateTime, localDate, localTime, repeatLabel, showToast, weekdayName } from "../utils";
+import { errorText, formatDate, formatDateTime, isDesktop, localDate, localTime, repeatLabel, showToast, weekdayName } from "../utils";
 import { MenuItem } from "../components/menu";
 import { PRIORITY_ICON } from "../components/task-card";
 import "../components/confirm-dialog";
@@ -386,11 +386,17 @@ export class IkTaskFormView extends LitElement {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .date-field.empty .date-text { color: var(--secondary-text-color); }
+    .date-field.no-date .date-text { color: var(--secondary-text-color); }
     .date-wrap { position: relative; }
     .date-native {
       position: absolute;
       inset: 0;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      margin: 0;
+      box-sizing: border-box;
+      appearance: none;
       opacity: 0;
       pointer-events: none;
     }
@@ -399,6 +405,9 @@ export class IkTaskFormView extends LitElement {
       inset-inline-end: 4px;
       top: 2px;
     }
+    /* With its native appearance, iOS sizes the time input itself, ignoring the field's height, width and padding */
+    .time-field { appearance: none; min-width: 0; }
+    .time-field::-webkit-date-and-time-value { text-align: start; }
     /* No time means all day: "All day" stands in for the empty time's --:-- until the field is focused */
     .time-field.all-day:not(:focus) { color: transparent; }
     .time-field.all-day:not(:focus)::-webkit-datetime-edit { color: transparent; }
@@ -419,6 +428,13 @@ export class IkTaskFormView extends LitElement {
       top: 2px;
     }
     .date-wrap .time-field:not(.all-day) { padding-inline-end: 80px; }
+    @media (pointer: coarse) {
+      /* Taps go to the native date input: on iOS its focus opens the picker, and showPicker() does nothing */
+      .date-native:not(:disabled) { pointer-events: auto; }
+      /* Phones and tablets have no native clock button to leave room for */
+      .clear-time { inset-inline-end: 4px; }
+      .date-wrap .time-field:not(.all-day) { padding-inline-end: 48px; }
+    }
     .repeat-row { display: flex; align-items: flex-end; gap: 12px; }
     .repeat-row .every { width: 96px; flex: none; }
     .repeat-row .unit { flex: 1; }
@@ -791,6 +807,8 @@ export class IkTaskFormView extends LitElement {
 
   private _openDatePicker() {
     const input = this.renderRoot.querySelector<HTMLInputElement>(".date-native");
+    // iOS opens the picker when the input gets the focus; showPicker() does nothing there and doesn't throw
+    if (!isDesktop()) input?.focus();
     try {
       input?.showPicker();
     } catch {
@@ -964,7 +982,7 @@ export class IkTaskFormView extends LitElement {
             <div class="date-wrap">
               <button
                 type="button"
-                class="field date-field ${this._dueDate ? "" : "empty"}"
+                class="field date-field ${this._dueDate ? "" : "no-date"}"
                 aria-labelledby="due-label due-value"
                 ?disabled=${readonly}
                 @click=${this._openDatePicker}
@@ -975,6 +993,8 @@ export class IkTaskFormView extends LitElement {
                 tabindex="-1"
                 aria-hidden="true"
                 .value=${this._dueDate}
+                ?disabled=${readonly}
+                @click=${this._openDatePicker}
                 @change=${(e: Event) => { this._dueDate = (e.target as HTMLInputElement).value; this._snapDueDateToWeekdays(); }}
               />
               ${this._dueDate && !readonly ? html`
